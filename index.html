@@ -1,0 +1,489 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Preflight</title>
+<meta name="description" content="A fintech + AI compliance pre-flight check that runs entirely in your browser. No AI, no server, no storage.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23111'/%3E%3Cpath d='M9 22 L16 8 L23 22 Z' fill='%23ff4d00'/%3E%3C/svg%3E">
+<style>
+  :root{
+    --paper:#f2efe6; --paper2:#e9e4d7; --ink:#121110; --ink2:#3d3a35; --mut:#77716a; --line:#cfc8b8;
+    --hot:#ff4d00; --hot-ink:#b83300; --ok:#1f7a4d; --warn:#a15c00; --card:#fbf9f3;
+    --serif:"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif;
+    --sans:"Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;
+    --mono:ui-monospace,"Cascadia Mono",Consolas,"SFMono-Regular",Menlo,monospace;
+  }
+  @media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+    --paper:#121110; --paper2:#1b1a18; --ink:#f2efe6; --ink2:#cfc9bd; --mut:#8f897f; --line:#33302b; --card:#181715; --hot-ink:#ff8a57; --ok:#4fbf86; --warn:#e0a24a; } }
+  *{box-sizing:border-box;margin:0}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion: reduce){ html{scroll-behavior:auto} *{transition:none!important;animation:none!important} }
+  body{background:var(--paper);color:var(--ink);font:400 16px/1.55 var(--sans);-webkit-font-smoothing:antialiased}
+  .mono{font-family:var(--mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase}
+  .wrap{max-width:1180px;margin:0 auto;padding:0 28px}
+  a{color:inherit}
+  /* bar */
+  .bar{position:sticky;top:0;z-index:5;background:var(--paper);border-bottom:1px solid var(--line)}
+  .bar .wrap{display:flex;align-items:center;gap:22px;height:46px;color:var(--mut)}
+  .logo{font:800 17px var(--sans);letter-spacing:-.04em;color:var(--ink);text-transform:none}
+  .logo b{color:var(--hot)}
+  .sp{flex:1}
+  .live{display:flex;align-items:center;gap:8px;color:var(--ok)}
+  .live i{width:7px;height:7px;border-radius:50%;background:var(--ok);display:inline-block}
+  /* hero */
+  .hero{padding:56px 0 26px;position:relative}
+  .eyebrow{color:var(--mut)}
+  .eyebrow b{color:var(--hot-ink);font-weight:600}
+  .struck{position:relative;display:inline-block;margin-top:22px;font:800 clamp(26px,4.6vw,56px)/1 var(--sans);letter-spacing:-.05em;color:var(--mut);opacity:.75}
+  .struck:after{content:"";position:absolute;left:-1%;right:-1%;top:52%;height:.12em;background:var(--hot);transform:rotate(-1.6deg)}
+  h1{font:800 clamp(64px,12vw,168px)/.9 var(--sans);letter-spacing:-.06em;margin:6px 0 0 -6px}
+  h1 span{color:var(--hot)}
+  .lede{display:grid;grid-template-columns:1.1fr 1fr;gap:40px;margin-top:64px;align-items:end}
+  .lede p{font-size:19px;line-height:1.45;color:var(--ink2);max-width:560px}
+  .promise{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--ink)}
+  .promise div{padding:12px 12px 0 0}
+  .promise b{display:block;font:800 30px/1 var(--sans);letter-spacing:-.05em;margin-top:6px;text-transform:none;color:var(--ink)}
+  /* sections */
+  section.step{border-top:1px solid var(--ink);margin-top:48px;padding-top:18px}
+  .sh{display:flex;align-items:baseline;gap:18px;flex-wrap:wrap}
+  .sh .n{font:800 64px/0.8 var(--sans);color:var(--hot)}
+  .sh h2{font:800 clamp(26px,3.4vw,40px)/1 var(--sans);letter-spacing:-.045em}
+  .sh p{flex-basis:100%;color:var(--mut);max-width:720px;margin-top:6px}
+  textarea{width:100%;min-height:230px;margin-top:18px;padding:20px;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:2px;font:400 16px/1.55 var(--sans);resize:vertical}
+  textarea:focus,button:focus-visible,label:focus-within{outline:2px solid var(--hot);outline-offset:2px}
+  .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:12px}
+  .btn{font:700 14px var(--sans);letter-spacing:-.01em;padding:11px 16px;border:1px solid var(--ink);background:var(--ink);color:var(--paper);cursor:pointer;border-radius:2px}
+  .btn.ghost{background:transparent;color:var(--ink)}
+  .btn.hot{background:var(--hot);border-color:var(--hot);color:#111}
+  .count{color:var(--mut);margin-left:auto}
+  .signals{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px;min-height:28px}
+  .sig{font:600 12px var(--mono);padding:5px 9px;border:1px solid var(--ink);border-radius:2px;background:var(--paper)}
+  .sig.m{background:var(--ink);color:var(--paper)}
+  .muted{color:var(--mut)}
+  /* toggles */
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px;margin-top:16px}
+  .tog{display:flex;gap:10px;align-items:flex-start;padding:12px 12px;border:1px solid var(--line);background:var(--card);cursor:pointer;border-radius:2px;user-select:none}
+  .tog input{appearance:none;width:16px;height:16px;border:1.5px solid var(--ink);margin-top:3px;flex:none;border-radius:2px;cursor:pointer}
+  .tog input:checked{background:var(--hot);border-color:var(--hot);box-shadow:inset 0 0 0 2px var(--card)}
+  .tog b{display:block;font-weight:700;font-size:15px;letter-spacing:-.01em}
+  .tog small{display:block;color:var(--mut);font-size:12.5px;line-height:1.35}
+  .tog.on{border-color:var(--ink)}
+  .sub{margin-top:26px}
+  .q{display:grid;grid-template-columns:1fr auto;gap:16px;align-items:center;padding:14px 0;border-bottom:1px solid var(--line)}
+  .q p{font-weight:600}
+  .q small{display:block;color:var(--mut);font-weight:400;font-size:13px}
+  .seg{display:flex;border:1px solid var(--ink);border-radius:2px;overflow:hidden}
+  .seg button{font:600 13px var(--sans);padding:8px 12px;border:0;background:transparent;color:var(--ink);cursor:pointer;border-right:1px solid var(--ink)}
+  .seg button:last-child{border-right:0}
+  .seg button[aria-pressed="true"]{background:var(--ink);color:var(--paper)}
+  /* report */
+  .verdict{display:grid;grid-template-columns:repeat(4,1fr);border:1px solid var(--ink);margin-top:20px}
+  .verdict div{padding:16px;border-right:1px solid var(--ink)}
+  .verdict div:last-child{border-right:0}
+  .verdict b{display:block;font:800 46px/1 var(--sans);letter-spacing:-.06em;margin-top:6px;text-transform:none;color:var(--ink)}
+  .verdict .hotv b{color:var(--hot-ink)}
+  h3{font:800 22px/1.1 var(--sans);letter-spacing:-.035em;margin:34px 0 10px;display:flex;gap:12px;align-items:baseline}
+  h3 .mono{color:var(--mut)}
+  .flag{display:grid;grid-template-columns:28px 1fr;gap:12px;padding:14px 0;border-top:1px solid var(--line)}
+  .flag .ic{font:800 18px var(--sans);color:var(--hot-ink)}
+  .flag b{display:block;letter-spacing:-.01em}
+  .flag p{color:var(--ink2);font-size:14.5px}
+  .market{margin-top:18px;border-top:2px solid var(--ink)}
+  .market h4{font:800 30px/1.2 var(--sans);padding:10px 0 4px;display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+  .law{display:grid;grid-template-columns:minmax(180px,280px) 1fr;gap:18px;padding:11px 0;border-top:1px solid var(--line)}
+  .law b{font-size:14.5px;letter-spacing:-.01em}
+  .law p{font-size:14.5px;color:var(--ink2)}
+  .tag{display:inline-block;font:600 10.5px var(--mono);letter-spacing:.08em;padding:3px 6px;border:1px solid currentColor;color:var(--warn);margin-top:6px;border-radius:2px;text-transform:uppercase}
+  .stepcard{display:grid;grid-template-columns:70px 1fr;gap:14px;padding:18px 0;border-top:1px solid var(--line)}
+  .stepcard .k{font:800 46px/0.9 var(--sans);color:var(--hot)}
+  .stepcard h5{font:800 19px/1.2 var(--sans);letter-spacing:-.03em}
+  .stepcard .why{color:var(--mut);font-size:14px;margin-top:2px}
+  .stepcard ul{list-style:none;padding:0;margin-top:8px}
+  .stepcard li{display:flex;gap:10px;padding:5px 0;font-size:14.5px;color:var(--ink2)}
+  .stepcard li input{appearance:none;width:15px;height:15px;border:1.5px solid var(--ink2);margin-top:4px;flex:none;border-radius:2px;cursor:pointer}
+  .stepcard li input:checked{background:var(--ok);border-color:var(--ok)}
+  .stepcard li.x{color:var(--ink)}
+  .stepcard li.x:before{content:"";}
+  .pill{font:600 10px var(--mono);letter-spacing:.08em;color:var(--hot-ink);border:1px solid currentColor;padding:1px 5px;margin-left:6px;border-radius:2px;vertical-align:2px}
+  .empty{padding:30px;border:1px dashed var(--line);color:var(--mut);margin-top:20px;text-align:center}
+  .actions{position:sticky;bottom:0;background:var(--paper);border-top:1px solid var(--ink);padding:12px 0;margin-top:30px}
+  footer{padding:40px 0 60px;color:var(--mut);font-size:13px}
+  footer p{max-width:760px}
+  .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(120px);background:var(--ink);color:var(--paper);padding:10px 16px;font:600 13px var(--sans);transition:transform .25s;z-index:9}
+  .toast.on{transform:translateX(-50%) translateY(0)}
+  @media (max-width:820px){
+    .wrap{padding:0 16px}
+    .lede{grid-template-columns:1fr;gap:20px}
+    .verdict{grid-template-columns:1fr 1fr}
+    .verdict div:nth-child(2){border-right:0}
+    .verdict div:nth-child(-n+2){border-bottom:1px solid var(--ink)}
+    .law{grid-template-columns:1fr;gap:4px}
+    .q{grid-template-columns:1fr}
+    .bar .hide-s{display:none}
+    .stepcard{grid-template-columns:44px 1fr}
+    .stepcard .k{font-size:34px}
+    .actions{position:static}
+    .actions .btn{flex:1 1 100%}
+  }
+  @media print{
+    .bar,.actions,#s1,#s2,.hero,.toast{display:none!important}
+    body{background:#fff;color:#000}
+    section.step{border:0;margin:0}
+  }
+</style>
+</head>
+<body>
+<div class="bar"><div class="wrap mono">
+  <span class="logo">preflight<b>✦</b></span>
+  <span class="hide-s">fintech × AI compliance</span>
+  <span class="sp"></span>
+  <span class="live" id="live" title="Counted from the browser's own resource timing log and CSP violation events"><i></i><span id="netc">0 network requests</span></span>
+  <span class="hide-s">nothing stored</span>
+</div></div>
+
+<main class="wrap">
+  <header class="hero">
+    <div class="eyebrow mono">Vol. 01 — <b>runs entirely in this tab</b> — no AI · no server · no storage</div>
+    <div class="struck">paste your roadmap into a chatbot.</div>
+    <h1>preflight<span>.</span></h1>
+    <div class="lede">
+      <p>Describe your fintech product in plain words. Get the laws that apply in every market you touch, the red flags in how you use AI, and a ten-step launch checklist. Your description never leaves this page: the browser itself is told to block every outgoing request.</p>
+      <div class="promise mono"><div>Markets<b>9</b></div><div>Rules<b id="nrules">0</b></div><div>Sent anywhere<b>0 B</b></div></div>
+    </div>
+  </header>
+
+  <section class="step" id="s1">
+    <div class="sh"><span class="n">01</span><h2>Describe the product.</h2>
+      <p>What it does, who uses it, which countries, what data you touch, where it's hosted, and where AI shows up. Write it the way you'd explain it to a new engineer. Don't paste real customer data.</p></div>
+    <textarea id="desc" spellcheck="false" aria-label="Product description" placeholder="e.g. A money-coach app for salaried users in India and the UAE. Users connect bank accounts through the Account Aggregator framework, we parse transactions and an LLM (Claude via API) explains spending and suggests budgets. We also offer small instant loans with an automated credit score. Hosted on AWS…"></textarea>
+    <div class="row">
+      <button class="btn ghost" id="ex">Load an example</button>
+      <button class="btn ghost" id="clr">Clear</button>
+      <span class="count mono" id="cc">0 characters · stays in this tab</span>
+    </div>
+    <div class="signals" id="signals" aria-live="polite"><span class="muted mono">Signals we detect will show up here as you type</span></div>
+  </section>
+
+  <section class="step" id="s2">
+    <div class="sh"><span class="n">02</span><h2>Confirm what we read.</h2>
+      <p>We pre-tick these from your description. Fix anything we got wrong. The report updates instantly.</p></div>
+    <div class="sub mono muted">Markets you serve, or where data is stored or processed</div>
+    <div class="grid" id="markets"></div>
+    <div class="sub mono muted">What the product does</div>
+    <div class="grid" id="acts"></div>
+    <div class="sub mono muted">How you handle AI today</div>
+    <div id="posture"></div>
+  </section>
+
+  <section class="step" id="s3">
+    <div class="sh"><span class="n">03</span><h2>Your preflight report.</h2>
+      <p>A starting map, not a legal opinion. Take it to your counsel and your DPO, and use it to decide what to build first.</p></div>
+    <div id="report"></div>
+  </section>
+
+  <div class="actions"><div class="row" style="margin:0">
+    <button class="btn" id="md">Copy report as Markdown</button>
+    <button class="btn ghost" id="pr">Print / Save PDF</button>
+    <button class="btn ghost" id="pp">Copy an AI-review prompt</button>
+    <span class="count mono" id="prog"></span>
+  </div></div>
+</main>
+
+<footer class="wrap">
+  <p><b>Not legal advice.</b> Preflight is a rules-based checklist written by people, not a model. It covers laws and standards as of October 2026 for India, the EU, the UK, the US, Singapore, the UAE, Brazil, Australia and Canada, and it simplifies all of them. Regulations change; check the current text with qualified counsel before you launch.</p>
+  <p style="margin-top:10px" class="mono">No cookies · no analytics · no fonts loaded · Content-Security-Policy: connect-src 'none'</p>
+</footer>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+(() => {
+"use strict";
+const $ = s => document.querySelector(s);
+const esc = s => s.replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+/* ---------------- privacy proof: count every network attempt ---------------- */
+let netCount = 0, blocked = 0;
+const baseline = performance.getEntriesByType("resource").length;
+const paintNet = () => {
+  const n = performance.getEntriesByType("resource").length - baseline + netCount;
+  const el = $("#netc"), live = $("#live");
+  el.textContent = (n + blocked) === 0 ? "0 network requests" : `${n} requests · ${blocked} blocked`;
+  live.style.color = (n + blocked) === 0 ? "" : "var(--hot-ink)";
+};
+document.addEventListener("securitypolicyviolation", () => { blocked++; paintNet(); });
+try { new PerformanceObserver(l => { netCount += 0; paintNet(); }).observe({ type: "resource", buffered: false }); } catch (e) {}
+setInterval(paintNet, 1500);
+
+/* ---------------- vocabulary ---------------- */
+const MARKETS = [
+  { id: "in", name: "India", re: /\bindia|indian|₹|\binr\b|\bupi\b|aadhaar|\brbi\b|bengaluru|bangalore|mumbai|delhi|pune|hyderabad|account aggregator|\bnbfc\b|sebi|irdai/i },
+  { id: "eu", name: "European Union", re: /\beu\b|europe|germany|france|spain|italy|netherlands|ireland|portugal|poland|belgium|sweden|€|\beur\b|gdpr|\bsepa\b/i },
+  { id: "uk", name: "United Kingdom", re: /\buk\b|united kingdom|britain|london|£|\bgbp\b|\bfca\b/i },
+  { id: "us", name: "United States", re: /\bthe us\b|\bu\.s\.|\busa\b|united states|america|new york|california|texas|\bcfpb\b|\bplaid\b/i },
+  { id: "sg", name: "Singapore", re: /singapore|\bsgd\b|\bMAS\b/ },
+  { id: "ae", name: "UAE", re: /\buae\b|dubai|abu dhabi|emirates|\baed\b|\bdifc\b|\badgm\b/i },
+  { id: "br", name: "Brazil", re: /brazil|brasil|\bpix\b|\blgpd\b|são paulo|sao paulo/i },
+  { id: "au", name: "Australia", re: /australia|sydney|melbourne|\baud\b|\bapra\b|\basic\b/i },
+  { id: "ca", name: "Canada", re: /canada|canadian|toronto|vancouver|quebec|\bcad\b|\bosfi\b/i },
+];
+const ACTS = [
+  { id: "lending", name: "Lending or credit", hint: "loans, BNPL, credit lines, credit scoring", re: /\bloan|lend|credit (line|limit|score|scoring|decision)|bnpl|buy now|\bemi\b|underwrit|borrow|\bnbfc\b/i },
+  { id: "payments", name: "Payments or wallets", hint: "UPI, transfers, payouts, remittance", re: /payment|\bupi\b|wallet|remit|payout|merchant|checkout|\bpix\b|money transfer|send money/i },
+  { id: "cards", name: "Card data", hint: "you see, store or route card numbers", re: /\bcards?\b|\bpci\b|card number|debit card|credit card|card-?on-?file/i },
+  { id: "wealth", name: "Investing or advice", hint: "stocks, funds, robo-advice, trading", re: /invest|stock|mutual fund|portfolio|trading|broker|wealth|\bsip\b|robo|advis/i },
+  { id: "insurance", name: "Insurance", hint: "quotes, underwriting, claims", re: /insur|premium|claims?\b/i },
+  { id: "kyc", name: "KYC / identity", hint: "PAN, Aadhaar, passports, AML checks", re: /\bkyc\b|aadhaar|\bpan\b|passport|identity verif|onboarding|\baml\b|ckyc|\bssn\b/i },
+  { id: "aggregation", name: "Bank account data", hint: "statements, Account Aggregator, open banking", re: /bank statement|account aggregator|open banking|open finance|transaction (data|history)|bank data|sms (parsing|read)|connect (their |your )?bank/i },
+  { id: "genai", name: "LLM / GenAI on customer data", hint: "OpenAI, Claude, Gemini, chatbots, copilots", re: /\bllm|\bgpt|openai|claude|gemini|chatbot|copilot|genai|generative|\bai\b (assistant|coach|agent|model)|\bai\b/i },
+  { id: "autodecide", name: "Automated decisions", hint: "approve, reject or price without a human", re: /automat\w* (approv|decision|reject|scor|underwrit)|auto-?approv|instant (approval|loan|credit)|without (a )?human|\bscores? (users|applicants|customers)/i },
+  { id: "crossborder", name: "Data leaves the country", hint: "hosted, processed or sent abroad", re: /\baws\b|azure|\bgcp\b|google cloud|us-east|us-west|eu-west|overseas|abroad|hosted in|servers? in|cross-?border|via api|openai|claude|gemini/i },
+  { id: "minors", name: "Users under 18", hint: "teens, students, kids' accounts", re: /\bminors?\b|teen|\bkids?\b|child|students?|under 18|under-18/i },
+  { id: "biometrics", name: "Biometrics", hint: "selfies, liveness, face or voice match", re: /\bface\b|selfie|liveness|biometric|fingerprint|voice ?print|facial/i },
+];
+const POSTURE = [
+  { id: "redact", q: "Do you strip personal and account data before it reaches a model?", hint: "Names, account numbers, PAN, Aadhaar, card numbers, phone, email, addresses", opts: [["yes", "Always"], ["partial", "Partly"], ["no", "No / not sure"]] },
+  { id: "hosting", q: "How do you reach the model?", hint: "Consumer apps and default API tiers are not the same as enterprise agreements", opts: [["public", "Default API / app"], ["enterprise", "Enterprise, zero-retention, region-pinned"], ["self", "Self-hosted"]] },
+  { id: "human", q: "Does a person review AI-driven money decisions?", hint: "Approvals, rejections, limits, pricing, fraud blocks", opts: [["yes", "Yes"], ["sometimes", "Edge cases only"], ["no", "No"]] },
+];
+
+/* ---------------- the rulebook ---------------- */
+const has = (c, ...a) => a.some(x => c.a.has(x));
+const LAWS = [
+  // India
+  { m: "in", n: "Digital Personal Data Protection Act, 2023 + DPDP Rules, 2025", d: "Consent that is specific to each purpose (AI included), itemised notices, security safeguards (encryption, masking or tokenisation, access control, one year of logs), breach intimation to the Data Protection Board with a detailed report within 72 hours, and data deletion when the purpose ends.", t: "Most duties apply from 13 May 2027", if: c => true },
+  { m: "in", n: "CERT-In Directions, 2022", d: "Report cyber incidents to CERT-In within 6 hours of noticing them. Keep ICT logs for 180 days, within India.", if: c => true },
+  { m: "in", n: "RBI IT Governance, Risk, Controls & Assurance Directions, 2023", d: "For banks and NBFCs: board-level IT and cyber governance, vendor and cloud risk management, and reporting cyber incidents to RBI within 6 hours, alongside CERT-In.", if: c => has(c, "lending", "payments", "cards", "aggregation") },
+  { m: "in", n: "RBI: Storage of Payment System Data", d: "All payment data must be stored only in India. If it's processed abroad, delete it there and bring it back within one business day or 24 hours.", if: c => has(c, "payments", "cards") },
+  { m: "in", n: "RBI Digital Lending Directions, 2025", d: "Collect only the data you need, with explicit consent. Store it on servers in India. Don't access contacts, media or call logs. Give a Key Fact Statement, and route money only through regulated entities' accounts.", if: c => has(c, "lending") },
+  { m: "in", n: "RBI Account Aggregator framework", d: "Get bank data only through consent artefacts, used for the stated purpose and duration. Don't scrape bank data or store it beyond what the consent allows.", if: c => has(c, "aggregation") },
+  { m: "in", n: "RBI FREE-AI framework (Aug 2025)", d: "Supervisory direction for AI in finance: a board-approved AI policy, an AI inventory, explainability, bias and audit checks, and AI-specific grievance handling. Expect it in inspections.", t: "Recommendations, moving into supervision", if: c => has(c, "genai", "autodecide") },
+  { m: "in", n: "KYC Master Direction · PMLA · Aadhaar Act", d: "Only authorised entities can run Aadhaar authentication. Mask Aadhaar numbers wherever they're stored or shown. KYC records have fixed retention periods.", if: c => has(c, "kyc") },
+  { m: "in", n: "SEBI CSCRF / IRDAI cyber guidelines", d: "Sector cyber-resilience frameworks apply if you're SEBI or IRDAI regulated (brokers, advisers, insurers, intermediaries).", if: c => has(c, "wealth", "insurance") },
+  // EU
+  { m: "eu", n: "GDPR", d: "A lawful basis for each purpose, and a DPIA for AI on financial data. Article 22 limits decisions based solely on automated processing. Use SCCs or adequacy for transfers. Notify breaches within 72 hours.", if: c => true },
+  { m: "eu", n: "EU AI Act", d: "Credit scoring and life or health insurance pricing are high-risk: risk management, data governance, logging, human oversight and documentation. Chatbots must tell users they are talking to AI.", t: "High-risk duties from 2 Dec 2027 · transparency from Aug 2026", if: c => has(c, "genai", "autodecide", "lending", "insurance") },
+  { m: "eu", n: "DORA (Digital Operational Resilience Act)", d: "Applies since 17 Jan 2025. ICT risk framework, major-incident reporting, resilience testing, and a register of ICT third parties. Your LLM provider belongs on that register.", if: c => true },
+  { m: "eu", n: "NIS2 Directive", d: "Cybersecurity risk management for essential and important entities, including banking and financial market infrastructure: a 24-hour early warning, a 72-hour incident notification and a one-month final report. For most financial entities DORA takes precedence, but NIS2 shapes what your suppliers must do.", if: c => true },
+  { m: "eu", n: "PSD2 / PSD3 · AMLR", d: "Strong customer authentication for payments, and AML and KYC obligations for onboarding.", if: c => has(c, "payments", "kyc", "cards") },
+  // UK
+  { m: "uk", n: "UK GDPR + Data (Use and Access) Act 2025", d: "UK GDPR as amended in 2025. Automated decisions with significant effects need safeguards: information, the right to human review, and the right to contest. Notify the ICO of breaches within 72 hours.", if: c => true },
+  { m: "uk", n: "FCA Consumer Duty · SYSC / operational resilience", d: "Show good outcomes for retail customers, including from AI-driven journeys. Map important business services and the third parties, model vendors included, that they depend on.", if: c => true },
+  // US
+  { m: "us", n: "GLBA Safeguards Rule (FTC)", d: "A written information security programme, encryption, MFA, and vendor oversight. Notify the FTC within 30 days of a breach affecting 500 or more consumers.", if: c => true },
+  { m: "us", n: "ECOA / Reg B · FCRA", d: "Adverse-action notices must give specific, accurate reasons, even when a complex model made the call. Fair-lending testing for disparate impact.", if: c => has(c, "lending", "autodecide") },
+  { m: "us", n: "CISA · CIRCIA", d: "Financial services is a critical-infrastructure sector. Under CIRCIA, covered entities must report substantial cyber incidents to CISA within 72 hours and ransomware payments within 24 hours.", t: "Final rule expected late 2026", if: c => true },
+  { m: "us", n: "SEC cyber disclosure · NYDFS Part 500", d: "Public companies disclose material cyber incidents on Form 8-K within 4 business days. NY-licensed financial firms notify NYDFS within 72 hours and certify compliance every year.", if: c => true },
+  { m: "us", n: "State privacy & AI laws", d: "CCPA/CPRA (including the automated-decision rules) and Colorado's AI law for consequential decisions such as lending.", t: "Colorado SB 26-189 from 1 Jan 2027", if: c => true },
+  // Singapore
+  { m: "sg", n: "PDPA", d: "Consent and purpose limits, protection and transfer obligations. Notify the PDPC within 3 calendar days of assessing a breach as notifiable.", if: c => true },
+  { m: "sg", n: "MAS Technology Risk Management · FEAT", d: "Technology risk controls, outsourcing due diligence on AI vendors, and the FEAT principles (fairness, ethics, accountability, transparency) for AI and data analytics.", if: c => true },
+  // UAE
+  { m: "ae", n: "UAE PDPL (Federal Decree-Law 45/2021)", d: "Lawful processing, data subject rights, and cross-border transfer rules. DIFC and ADGM run their own data protection laws, and DIFC has explicit rules for autonomous systems.", if: c => true },
+  { m: "ae", n: "CBUAE consumer protection & outsourcing", d: "Licensed entities need approval for material outsourcing, which can include AI vendors. Fair treatment and disclosure duties apply.", if: c => true },
+  // Brazil
+  { m: "br", n: "LGPD", d: "A lawful basis for each use, a right to review automated decisions (Art. 20), and ANPD breach notification within 3 working days.", if: c => true },
+  { m: "br", n: "BCB / CMN cybersecurity rules · Open Finance", d: "A cyber policy, incident reporting and cloud-outsourcing notification for regulated institutions. Consent-based Open Finance data sharing.", if: c => has(c, "payments", "aggregation", "lending", "cards") },
+  // Australia
+  { m: "au", n: "Privacy Act 1988 (2024 amendments)", d: "APPs, and Notifiable Data Breaches (assess within 30 days, then notify promptly). Automated-decision transparency in privacy policies.", t: "ADM transparency from Dec 2026", if: c => true },
+  { m: "au", n: "APRA CPS 234 / CPS 230 · CDR", d: "Information security (notify APRA within 72 hours of material incidents) and operational risk, including material service providers. Consumer Data Right if you use open banking data.", if: c => true },
+  // Canada
+  { m: "ca", n: "PIPEDA · Quebec Law 25", d: "Meaningful consent and breach reporting \"as soon as feasible\". Quebec requires privacy impact assessments before transfers out of the province and notice of automated decisions.", if: c => true },
+  { m: "ca", n: "OSFI B-10 · E-23", d: "Third-party risk for federally regulated lenders, and model risk management that explicitly covers AI and ML models.", t: "E-23 effective May 2027", if: c => true },
+];
+const GLOBAL = [
+  { n: "PCI DSS v4.0.1", d: "If card numbers ever touch your systems. All future-dated requirements are mandatory since 31 Mar 2025. Keep card numbers out of prompts and logs, or your whole AI pipeline comes into PCI scope.", if: c => has(c, "cards") },
+  { n: "ISO/IEC 27001 · 27701 · 42001", d: "Standards, not laws, but the ones banks, partners and auditors will ask for: 27001 (information security), 27701 (privacy) and 42001 (AI management system). SOC 2 is the US equivalent buyers expect.", if: c => true },
+  { n: "NIST CSF 2.0 · NIST AI RMF", d: "Voluntary US frameworks that work everywhere: CSF 2.0 (govern, identify, protect, detect, respond, recover) for security, and the AI Risk Management Framework with its Generative AI profile for model risk. Useful as the backbone of your control set.", if: c => true },
+  { n: "OWASP Top 10 for LLM Applications", d: "The working checklist for prompt injection, sensitive-information disclosure, excessive agency and insecure output handling.", if: c => has(c, "genai") },
+];
+const CLOCK = { in: [6, "CERT-In · 6 h"], eu: [72, "GDPR · 72 h"], uk: [72, "ICO · 72 h"], us: [720, "FTC · 30 days"], sg: [72, "PDPC · 3 days"], ae: [72, "PDPL · without delay"], br: [72, "ANPD · 3 working days"], au: [72, "APRA · 72 h"], ca: [168, "OPC · as soon as feasible"] };
+
+const FLAGS = [
+  { if: c => has(c, "genai") && has(c, "aggregation", "kyc", "payments", "cards", "lending") && c.p.redact !== "yes",
+    t: "Raw financial data is probably reaching the model.", d: "Put a redaction gateway in front of every prompt: tokenise account numbers, PAN, Aadhaar, card numbers, names and phone numbers, send aggregates instead of raw statements, and re-insert identifiers only after the response comes back." },
+  { if: c => has(c, "genai") && c.p.hosting === "public",
+    t: "You're on a default model tier.", d: "Move to an enterprise agreement: zero data retention, no training on your data, a signed DPA, a sub-processor list, and a region-pinned endpoint. Consumer chat apps are never acceptable for customer data." },
+  { if: c => c.m.has("in") && has(c, "payments", "cards") && (has(c, "crossborder") || has(c, "genai")),
+    t: "Indian payment data may be leaving India.", d: "RBI requires payment system data to be stored only in India. A prompt sent to a model hosted abroad is processing abroad: use an India-region endpoint, or make sure no payment data is in the prompt." },
+  { if: c => has(c, "lending", "insurance") && has(c, "autodecide") && c.p.human === "no",
+    t: "Money decisions with no human in the loop.", d: "GDPR Art. 22, UK DUAA safeguards, ECOA adverse-action reasons, the EU AI Act's high-risk regime and RBI's FREE-AI all push the same way: explainable reasons, human review, and a way to contest." },
+  { if: c => has(c, "cards") && has(c, "genai"),
+    t: "Card numbers and LLMs don't mix.", d: "One card number in a prompt or trace pulls your model provider, your observability tool and your eval datasets into PCI DSS scope. Tokenise card numbers at the edge." },
+  { if: c => has(c, "genai"),
+    t: "Your prompts and traces are now regulated data.", d: "Observability tools, error logs, eval datasets and fine-tuning sets quietly collect full prompts. Redact them before they're stored, set retention, and restrict who can open them." },
+  { if: c => has(c, "genai") && has(c, "aggregation", "kyc"),
+    t: "Uploaded documents can carry prompt injection.", d: "A bank statement or ID document can contain hidden instructions. Treat document text as untrusted, never let it trigger tools or transfers, and filter model output before acting on it." },
+  { if: c => has(c, "minors"),
+    t: "You have users under 18.", d: "DPDP requires verifiable parental consent and bans tracking, behavioural monitoring and targeted ads aimed at children. GDPR and COPPA-style rules apply elsewhere." },
+  { if: c => has(c, "biometrics"),
+    t: "Biometrics are special-category data almost everywhere.", d: "You need explicit consent, a DPIA, strict retention and no reuse for training. In India, Aadhaar-based face authentication is only for authorised entities." },
+  { if: c => c.m.has("eu") && has(c, "genai"),
+    t: "Tell EU users they're talking to an AI.", d: "AI Act Art. 50 transparency obligations apply from August 2026, independent of the high-risk delay." },
+  { if: c => c.m.size >= 3,
+    t: c => `You're inside ${c.m.size} regulatory regimes at once.`, d: c => `Build to the strictest rule, not the average. Your tightest breach clock is ${strictest(c)}. Write one incident runbook that meets it.` },
+];
+const strictest = c => { let best = null; c.m.forEach(m => { const k = CLOCK[m]; if (k && (!best || k[0] < best[0])) best = k; }); return best ? best[1] : "n/a"; };
+
+const STEPS = [
+  { t: "Map every byte and every border", w: "You can't protect, localise or delete what you haven't listed.",
+    base: ["List every personal and financial data field you collect, and why", "Draw the data flow: app → backend → model → logs → vendors, with the country of each hop", "Name a data owner for each store"],
+    x: [[c => c.m.size > 1, "Build a market × data-type matrix showing where each field may live"], [c => has(c, "genai"), "Mark every place where a prompt is built, sent, stored or evaluated"]] },
+  { t: "Minimise before you prompt", w: "The model doesn't need an account number to tell someone they overspend on food.",
+    base: ["Put a redaction and tokenisation gateway in front of every model call", "Send aggregates and categories instead of raw statements where you can", "Re-insert identifiers only after the response returns, inside your boundary"],
+    x: [[c => has(c, "kyc"), "Never send Aadhaar, PAN, passport or SSN to a model, even masked"], [c => has(c, "cards"), "Tokenise card numbers at the edge so they never reach app code"], [c => c.p.redact !== "yes", "Test redaction on synthetic statements before turning it on for real users"]] },
+  { t: "Choose a model path you can defend", w: "Where the model runs is a compliance decision, not just an engineering one.",
+    base: ["Use enterprise terms: zero data retention, no training, a signed DPA", "Pin the endpoint to the region your data must stay in", "Keep the provider's sub-processor list on file and watch for changes"],
+    x: [[c => c.m.has("in") && has(c, "payments", "cards", "lending"), "Use India-region hosting, or a self-hosted model, for Indian payment and lending data"], [c => c.p.hosting === "public", "Migrate off the default API tier before launch"]] },
+  { t: "Make consent and notice mention AI", w: "Consent for 'providing the service' doesn't stretch to 'an LLM reads your statements'.",
+    base: ["Give a separate, plain-language purpose for AI processing", "Make withdrawal as easy as giving consent, and actually stop processing when it's withdrawn", "Keep consent records you can produce for an auditor"],
+    x: [[c => has(c, "aggregation") && c.m.has("in"), "Match AI use to the purpose and duration in the Account Aggregator consent artefact"], [c => has(c, "minors"), "Add verifiable parental consent before any processing"]] },
+  { t: "Respect localisation and transfer rules", w: "A prompt sent across a border is a cross-border transfer.",
+    base: ["Document every transfer and the legal mechanism behind it", "Prefer in-region storage and processing by default"],
+    x: [[c => c.m.has("in") && has(c, "payments", "cards"), "Store payment system data only in India (RBI)"], [c => c.m.has("in") && has(c, "lending"), "Keep digital lending data on servers in India"], [c => c.m.has("eu") || c.m.has("uk"), "Put SCCs or adequacy and a transfer impact assessment in place for non-EU/UK processing"]] },
+  { t: "Lock down the basics", w: "Most 'AI breaches' are ordinary security failures with an AI label on them.",
+    base: ["Encrypt at rest and in transit, with keys in a KMS", "Keep API keys and secrets out of code, prompts and chat tools; rotate on exposure", "Enforce MFA, least-privilege access and quarterly access reviews"],
+    x: [[c => has(c, "cards"), "Shrink PCI DSS scope with tokenisation and segmentation"], [c => true, "Start on ISO 27001 or SOC 2. Partners will ask before they sign"]] },
+  { t: "Treat prompts and logs as regulated data", w: "Your observability dashboard is now a database of customer financial data.",
+    base: ["Redact prompts and completions before they hit traces, logs or error trackers", "Set retention for prompts, traces and eval datasets", "Build eval and fine-tuning sets from synthetic or consented, de-identified data"],
+    x: [[c => c.m.has("in"), "Keep 180 days of ICT logs in India (CERT-In) without storing raw PII in them"], [c => has(c, "genai"), "Restrict who can open full traces, and log every access"]] },
+  { t: "Keep a human and a reason in every money decision", w: "A regulator will ask why someone was declined. 'The model said so' isn't an answer.",
+    base: ["Record the specific reasons behind every approve, reject, limit or price", "Route edge cases and appeals to a trained human", "Test outcomes for bias across groups before launch and every quarter"],
+    x: [[c => c.m.has("us") && has(c, "lending"), "Generate ECOA/FCRA-grade adverse-action reasons"], [c => c.m.has("eu") && has(c, "lending", "insurance"), "Plan the EU AI Act high-risk file (risk, data, logs, oversight) for 2 Dec 2027"]] },
+  { t: "Defend against AI-native attacks", w: "Prompt injection is to LLM apps what SQL injection was to web apps.",
+    base: ["Treat all document, email and web text as untrusted input", "Give model tools the least privilege possible; money movement always needs explicit confirmation", "Red-team against the OWASP Top 10 for LLM Applications before launch"],
+    x: [[c => has(c, "aggregation", "kyc"), "Scan uploaded statements and IDs for embedded instructions"], [c => has(c, "payments"), "Make the model unable to initiate or approve a transfer on its own"]] },
+  { t: "Be ready for the bad day", w: "The clock starts when you notice, not when you're sure.",
+    base: ["Write one incident runbook that meets your strictest breach clock", "Name a DPO or grievance officer and publish how to reach them", "Keep an AI inventory: every model, its purpose, data, owner and vendor"],
+    x: [[c => true, c => `Rehearse the ${strictest(c)} notification with a tabletop exercise`], [c => c.m.has("eu"), "Add your LLM provider to the DORA register of ICT third parties"], [c => c.m.has("in") && has(c, "genai", "autodecide"), "Get the board to approve an AI policy (RBI FREE-AI)"]] },
+];
+
+/* ---------------- state ---------------- */
+const S = { m: new Set(), a: new Set(), p: { redact: "no", hosting: "public", human: "no" }, touchedM: new Set(), touchedA: new Set(), done: new Set() };
+const ctx = () => ({ m: S.m, a: S.a, p: S.p });
+
+function renderToggles() {
+  $("#markets").innerHTML = MARKETS.map(m => `<label class="tog${S.m.has(m.id) ? " on" : ""}"><input type="checkbox" data-m="${m.id}" ${S.m.has(m.id) ? "checked" : ""}><span><b>${m.name}</b></span></label>`).join("");
+  $("#acts").innerHTML = ACTS.map(a => `<label class="tog${S.a.has(a.id) ? " on" : ""}"><input type="checkbox" data-a="${a.id}" ${S.a.has(a.id) ? "checked" : ""}><span><b>${a.name}</b><small>${a.hint}</small></span></label>`).join("");
+  $("#posture").innerHTML = POSTURE.map(q => `<div class="q"><p>${q.q}<small>${q.hint}</small></p><div class="seg" role="group" aria-label="${esc(q.q)}">${q.opts.map(o => `<button type="button" data-q="${q.id}" data-v="${o[0]}" aria-pressed="${S.p[q.id] === o[0]}">${o[1]}</button>`).join("")}</div></div>`).join("");
+}
+
+function detect() {
+  const t = $("#desc").value;
+  $("#cc").textContent = `${t.length.toLocaleString()} characters · stays in this tab`;
+  MARKETS.forEach(m => { if (!S.touchedM.has(m.id)) m.re.test(t) ? S.m.add(m.id) : S.m.delete(m.id); });
+  ACTS.forEach(a => { if (!S.touchedA.has(a.id)) a.re.test(t) ? S.a.add(a.id) : S.a.delete(a.id); });
+  const chips = [...MARKETS.filter(m => S.m.has(m.id)).map(m => `<span class="sig m">${m.name}</span>`), ...ACTS.filter(a => S.a.has(a.id)).map(a => `<span class="sig">${a.name}</span>`)];
+  $("#signals").innerHTML = chips.length ? chips.join("") : `<span class="muted mono">Signals we detect will show up here as you type</span>`;
+  renderToggles(); renderReport();
+}
+
+const val = (v, c) => typeof v === "function" ? v(c) : v;
+function build() {
+  const c = ctx();
+  const laws = MARKETS.filter(m => S.m.has(m.id)).map(m => ({ m, list: LAWS.filter(l => l.m === m.id && l.if(c)) }));
+  const glob = GLOBAL.filter(g => g.if(c));
+  const flags = FLAGS.filter(f => f.if(c)).map(f => ({ t: val(f.t, c), d: val(f.d, c) }));
+  const steps = STEPS.map((s, i) => ({ i, t: s.t, w: s.w, items: [...s.base.map(x => ({ x, extra: false })), ...s.x.filter(e => e[0](c)).map(e => ({ x: val(e[1], c), extra: true }))] }));
+  const nLaws = laws.reduce((s, g) => s + g.list.length, 0) + glob.length;
+  return { c, laws, glob, flags, steps, nLaws };
+}
+
+function renderReport() {
+  const R = build();
+  $("#nrules").textContent = LAWS.length + GLOBAL.length + FLAGS.length;
+  if (!S.m.size && !S.a.size) {
+    $("#report").innerHTML = `<div class="empty">Describe your product above, or tick a market, and the report appears here.</div>`;
+    $("#prog").textContent = ""; return;
+  }
+  const total = R.steps.reduce((s, x) => s + x.items.length, 0);
+  let h = `<div class="verdict mono">
+    <div>Markets<b>${S.m.size}</b></div>
+    <div>Laws & standards<b>${R.nLaws}</b></div>
+    <div class="hotv">Red flags<b>${R.flags.length}</b></div>
+    <div>Fastest breach clock<b style="font-size:24px;letter-spacing:-.03em;line-height:1.15">${S.m.size ? strictest(R.c) : "—"}</b></div></div>`;
+  if (R.flags.length) {
+    h += `<h3>Red flags <span class="mono">fix before launch</span></h3>`;
+    h += R.flags.map(f => `<div class="flag"><span class="ic">!</span><div><b>${esc(f.t)}</b><p>${esc(f.d)}</p></div></div>`).join("");
+  }
+  h += `<h3>Laws that apply <span class="mono">${R.nLaws} in total</span></h3>`;
+  R.laws.forEach(g => {
+    h += `<div class="market"><h4>${g.m.name}<span class="mono muted">${g.list.length} rules</span></h4>`;
+    h += g.list.map(l => `<div class="law"><div><b>${esc(l.n)}</b>${l.t ? `<br><span class="tag">${esc(l.t)}</span>` : ""}</div><p>${esc(l.d)}</p></div>`).join("") + `</div>`;
+  });
+  if (R.glob.length) {
+    h += `<div class="market"><h4>Everywhere<span class="mono muted">standards</span></h4>` + R.glob.map(l => `<div class="law"><div><b>${esc(l.n)}</b></div><p>${esc(l.d)}</p></div>`).join("") + `</div>`;
+  }
+  h += `<h3>Your ten steps to launch <span class="mono">tailored · ${total} checks</span></h3>`;
+  h += R.steps.map(s => `<div class="stepcard"><span class="k">${String(s.i + 1).padStart(2, "0")}</span><div><h5>${esc(s.t)}</h5><p class="why">${esc(s.w)}</p><ul>${s.items.map((it, j) => { const id = `${s.i}-${j}`; return `<li class="${it.extra ? "x" : ""}"><input type="checkbox" data-done="${id}" ${S.done.has(id) ? "checked" : ""} aria-label="${esc(it.x)}"><span>${esc(it.x)}${it.extra ? `<span class="pill">for you</span>` : ""}</span></li>`; }).join("")}</ul></div></div>`).join("");
+  $("#report").innerHTML = h;
+  const doneN = [...S.done].filter(id => { const [a, b] = id.split("-").map(Number); return R.steps[a] && R.steps[a].items[b]; }).length;
+  $("#prog").textContent = `${doneN} / ${total} checks done`;
+}
+
+function markdown() {
+  const R = build();
+  let md = `# Preflight report\n\n_Generated locally. Not legal advice. Laws as of October 2026._\n\n`;
+  md += `**Markets:** ${MARKETS.filter(m => S.m.has(m.id)).map(m => m.name).join(", ") || "—"}  \n**Activities:** ${ACTS.filter(a => S.a.has(a.id)).map(a => a.name).join(", ") || "—"}  \n**Fastest breach clock:** ${strictest(R.c)}\n\n`;
+  if (R.flags.length) md += `## Red flags\n\n` + R.flags.map(f => `- **${f.t}** ${f.d}`).join("\n") + "\n\n";
+  md += `## Laws that apply\n\n`;
+  R.laws.forEach(g => { md += `### ${g.m.name}\n\n` + g.list.map(l => `- **${l.n}**${l.t ? ` _(${l.t})_` : ""}: ${l.d}`).join("\n") + "\n\n"; });
+  if (R.glob.length) md += `### Everywhere\n\n` + R.glob.map(l => `- **${l.n}**: ${l.d}`).join("\n") + "\n\n";
+  md += `## Ten steps to launch\n\n`;
+  R.steps.forEach(s => { md += `### ${s.i + 1}. ${s.t}\n\n_${s.w}_\n\n` + s.items.map((it, j) => `- [${S.done.has(`${s.i}-${j}`) ? "x" : " "}] ${it.x}`).join("\n") + "\n\n"; });
+  return md;
+}
+
+function reviewPrompt() {
+  const mk = MARKETS.filter(m => S.m.has(m.id)).map(m => m.name).join(", ") || "[list your markets]";
+  return `You are a fintech regulatory and security reviewer. Review the product below for compliance and data-protection risk before a production launch.
+
+PRODUCT
+${$("#desc").value.trim() || "[Describe the product: what it does, who the users are, which countries, what personal and financial data it collects, where that data is stored and processed, which AI models are used and for what, and any automated decisions it makes.]"}
+
+MARKETS: ${mk}
+
+Do the following, in order:
+1. List every law, regulation and standard that likely applies in each market (privacy, financial-sector, AI-specific, cybersecurity, payments), with one line on why it applies.
+2. Trace the data flow and flag every point where personal or financial data could reach an AI model, a log, a vendor or another country.
+3. List the top 10 launch blockers, ranked by severity, each with a concrete fix.
+4. Give breach-notification deadlines per market and the single strictest one.
+5. List questions I must answer with legal counsel. Say clearly where you are unsure or where the law may have changed after your training data.
+
+Rules: be specific, don't invent regulation names, and cite the article or section where you can.`;
+}
+
+/* ---------------- events ---------------- */
+const toast = m => { const t = $("#toast"); t.textContent = m; t.classList.add("on"); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove("on"), 2200); };
+const copy = async (txt, msg) => { try { await navigator.clipboard.writeText(txt); toast(msg); } catch (e) { const a = document.createElement("textarea"); a.value = txt; document.body.appendChild(a); a.select(); document.execCommand("copy"); a.remove(); toast(msg); } };
+
+$("#desc").addEventListener("input", detect);
+document.addEventListener("change", e => {
+  const t = e.target;
+  if (t.dataset.m) { S.touchedM.add(t.dataset.m); t.checked ? S.m.add(t.dataset.m) : S.m.delete(t.dataset.m); renderToggles(); renderReport(); }
+  if (t.dataset.a) { S.touchedA.add(t.dataset.a); t.checked ? S.a.add(t.dataset.a) : S.a.delete(t.dataset.a); renderToggles(); renderReport(); }
+  if (t.dataset.done) { t.checked ? S.done.add(t.dataset.done) : S.done.delete(t.dataset.done); renderReport(); }
+});
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-q]"); if (!b) return;
+  S.p[b.dataset.q] = b.dataset.v; renderToggles(); renderReport();
+});
+$("#ex").addEventListener("click", () => {
+  $("#desc").value = "A money-coach app for salaried users in India and the UAE, with a UK launch next year. Users connect their bank accounts through the Account Aggregator framework and can upload bank statement PDFs. We parse transactions, and an LLM (Claude and GPT via API) explains spending, answers questions in chat and suggests budgets. We also offer small instant loans up to ₹50,000 with automated approval from our own credit score, and repayments via UPI autopay. Onboarding does video KYC with PAN and a selfie liveness check. Everything is hosted on AWS in us-east-1, and we log all prompts to an observability tool for debugging.";
+  S.touchedM.clear(); S.touchedA.clear(); detect(); toast("Example loaded. It's fictional.");
+});
+$("#clr").addEventListener("click", () => { $("#desc").value = ""; S.touchedM.clear(); S.touchedA.clear(); S.done.clear(); detect(); });
+$("#md").addEventListener("click", () => copy(markdown(), "Report copied as Markdown"));
+$("#pr").addEventListener("click", () => window.print());
+$("#pp").addEventListener("click", () => {
+  if (confirm("This copies your product description into a prompt you can paste into an AI tool. Only do that if you're comfortable sharing the description with that provider. Continue?")) copy(reviewPrompt(), "Prompt copied. Your description is in it.");
+});
+
+renderToggles(); detect(); paintNet();
+if (location.hash === "#example") $("#ex").click();
+})();
+</script>
+</body>
+</html>
